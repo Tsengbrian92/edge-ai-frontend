@@ -13,13 +13,13 @@ const MAPTILER_SATELLITE_URL =
   "https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=";
 
 const LABELS_URL =
-  "https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png";
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 
 export type BasemapProvider = "maptiler" | "esri";
 
 function addLabelsOverlay(map: L.Map, maxZoom: number): void {
   L.tileLayer(LABELS_URL, {
-    subdomains: "abcd",
+    attribution: "Labels © Esri, HERE, Garmin, © OpenStreetMap contributors",
     maxZoom,
     maxNativeZoom: LABELS_MAX_NATIVE_ZOOM,
     detectRetina: false,
@@ -69,7 +69,7 @@ function addMaptilerImagery(
 }
 
 /**
- * Satellite basemap + dark labels.
+ * Satellite basemap + reference labels.
  *
  * Prefer MapTiler when `maptilerApiKey` is set (native zoom 22). Falls back to
  * Esri with tile stretching if MapTiler tiles fail (invalid key, origin block).

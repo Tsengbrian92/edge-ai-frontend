@@ -99,7 +99,7 @@ export function DashboardSidebar({
         <div className="mx-2 mb-2 rounded-lg border border-dash-border bg-dash-panel p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold text-dash-text">
-              {SIDEBAR_DRONE.name}
+              {process.env.NEXT_PUBLIC_UAV_LABEL?.split(" · ")[0] ?? SIDEBAR_DRONE.name}
             </span>
             <span className="flex items-center gap-1 text-[10px] text-dash-accent">
               <span className="h-1.5 w-1.5 rounded-full bg-dash-accent" />

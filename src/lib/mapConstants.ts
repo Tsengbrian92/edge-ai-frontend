@@ -21,5 +21,5 @@ export const MAPTILER_MAX_NATIVE_ZOOM = 22;
  */
 export const SATELLITE_MAX_NATIVE_ZOOM = 16;
 
-/** Labels overlay native max (Carto); also stretched above this. */
+/** Labels overlay native max (Esri reference); also stretched above this. */
 export const LABELS_MAX_NATIVE_ZOOM = 19;
