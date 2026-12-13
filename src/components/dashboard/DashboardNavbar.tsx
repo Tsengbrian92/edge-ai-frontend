@@ -48,6 +48,9 @@ export function DashboardNavbar({
       <div className="flex items-center gap-1 text-sm text-dash-muted">
         <ChevronLeft className="h-4 w-4" />
         Mission Control
+        {process.env.NEXT_PUBLIC_UAV_LABEL ? (
+          <span className="ml-3 font-semibold text-dash-accent">{process.env.NEXT_PUBLIC_UAV_LABEL}</span>
+        ) : null}
         {pageTitle !== "Mission Control" ? (
           <span className="text-dash-muted"> / {pageTitle}</span>
         ) : null}
