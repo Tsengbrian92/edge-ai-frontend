@@ -1,0 +1,21 @@
+{
+  "checks": [
+    {
+      "test": "Stale UAV02 disabled with last-known labeling; healthy UAV01 still controllable",
+      "result": "PASS"
+    },
+    {
+      "test": "Backend read-only permission disables controls before submission",
+      "result": "PASS"
+    },
+    {
+      "test": "UNKNOWN alerts across fleet, blocks target, requires manual note and supports Escape",
+      "result": "PASS"
+    },
+    {
+      "test": "Ground loss retains both last-known UAVs and selection, disables all control",
+      "result": "PASS"
+    }
+  ],
+  "errors": []
+}
