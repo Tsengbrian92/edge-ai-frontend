@@ -1,0 +1,53 @@
+{
+  "checks": [
+    {
+      "test": "Initial render without hydration/JS exceptions; two UAVs from actual Ground API",
+      "result": "PASS"
+    },
+    {
+      "test": "Selected UAV02 confirmation and real HTTP→Ground→DDS→Gateway command; UAV01 unchanged",
+      "result": "PASS"
+    },
+    {
+      "test": "Cancel confirmation sends no control request",
+      "result": "PASS"
+    },
+    {
+      "test": "Mission drafts isolated per UAV and retained after reload",
+      "result": "PASS"
+    },
+    {
+      "test": "Mission upload confirmation pins the explicit UAV target",
+      "result": "PASS"
+    },
+    {
+      "test": "Actual mission upload round trip to UAV01 only; no automatic AUTO/start",
+      "result": "PASS"
+    },
+    {
+      "test": "Command logs show target identity and support fleet/selected filter",
+      "result": "PASS"
+    },
+    {
+      "test": "CSV export available for the selected log filter",
+      "result": "PASS"
+    },
+    {
+      "test": "Settings reflects backend control permission; unavailable camera is explicitly labeled",
+      "result": "PASS"
+    },
+    {
+      "test": "390px touch layout: no horizontal overflow, navigation and target selectors available",
+      "result": "PASS"
+    },
+    {
+      "test": "All visited pages free of browser runtime errors",
+      "result": "PASS"
+    }
+  ],
+  "errors": [],
+  "writes": [
+    "http://127.0.0.1:13111/api/ground/api/uavs/uav2/mode",
+    "http://127.0.0.1:13111/api/ground/api/uavs/uav1/mission/upload"
+  ]
+}

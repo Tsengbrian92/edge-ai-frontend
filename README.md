@@ -1,3 +1,21 @@
+## DDS Ground Server 整合
+
+Ground Server 與 UAV DDS Bridge 原始碼：[Tsengbrian92/edge-ai-ground-dds](https://github.com/Tsengbrian92/edge-ai-ground-dds)（私有 repo，需存取權）。
+
+本機模擬版本的驗證與正式使用限制見 [RELEASE_READINESS](docs/RELEASE_READINESS.md)，精選測試結果存於 [docs/evidence](docs/evidence)。
+
+已完成介面／安全維護分別追蹤於 #1、#3。正式飛行驗收仍由 #2 追蹤；跨端命令冪等與跨主機部署見 Ground repo #4、#5。本次合併不代表 SITL 或真實搜救上線核准。
+
+# Ground 多機介面工作版本
+
+目前啟用的是對接Ground Server的多機搜救介面，原始單機組件保留於src/components/dashboard供比對。使用方式與介面設計見[docs/GROUND_UI.md](docs/GROUND_UI.md)。
+
+預覽：`npm run start -- --hostname 0.0.0.0 --port 13111`（先npm ci、npm run build，並啟動Ground Server）。環境變數見.env.example。
+
+以下保留原專案單機文件作為歷史參考；舊NEXT_PUBLIC_GATEWAY_URL不再是此工作版本主畫面的資料來源。
+
+---
+
 # Jetson SAR Gateway — Frontend
 
 Next.js **Mission Control** dashboard for the Jetson LLM Gateway: live drone telemetry, mission overview, flight logs, and natural-language mission prompts.

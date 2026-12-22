@@ -1,8 +1,5 @@
-import { MissionLayout } from "../../components/dashboard/MissionLayout";
-import { getMaptilerApiKey } from "../../lib/mapRuntimeConfig";
-
+import { FleetLayout } from "../../components/dashboard/fleet/FleetLayout";
 export const dynamic = "force-dynamic";
-
-export default function MissionPage(): JSX.Element {
-  return <MissionLayout maptilerApiKey={getMaptilerApiKey()} />;
+export default function Page() {
+  return <FleetLayout page="mission" />;
 }

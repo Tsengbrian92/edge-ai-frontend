@@ -1,7 +1,5 @@
-import { SettingsLayout } from "../../components/dashboard/SettingsLayout";
-
+import { FleetLayout } from "../../components/dashboard/fleet/FleetLayout";
 export const dynamic = "force-dynamic";
-
-export default function SettingsPage(): JSX.Element {
-  return <SettingsLayout />;
+export default function Page() {
+  return <FleetLayout page="settings" />;
 }

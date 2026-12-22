@@ -1,0 +1,10 @@
+{
+  "windows_http_status": 200,
+  "uav_ids": [
+    "uav1",
+    "uav2"
+  ],
+  "windows_websocket_status": 101,
+  "event_type": "initial_state",
+  "event_uav_count": 2
+}

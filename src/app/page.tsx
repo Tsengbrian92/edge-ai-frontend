@@ -1,8 +1,5 @@
-import { DashboardLayout } from "../components/dashboard/DashboardLayout";
-import { getMaptilerApiKey } from "../lib/mapRuntimeConfig";
-
+import { FleetLayout } from "../components/dashboard/fleet/FleetLayout";
 export const dynamic = "force-dynamic";
-
-export default function Page(): JSX.Element {
-  return <DashboardLayout maptilerApiKey={getMaptilerApiKey()} />;
+export default function Page() {
+  return <FleetLayout page="dashboard" />;
 }

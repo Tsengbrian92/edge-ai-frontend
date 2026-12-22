@@ -1,0 +1,8 @@
+{
+  "checks": [
+    "Storage denied and malformed WebSocket envelopes do not crash or replace fleet",
+    "Proxy rejects unsupported routes, cross-origin writes, oversized body; security headers present",
+    "HTTP outage recovery restores valid controls without changing selected UAV"
+  ],
+  "errors": []
+}

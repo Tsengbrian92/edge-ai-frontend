@@ -1,9 +1,10 @@
 import "./globals.css";
+import "./fleet.css";
 import React from "react";
 
 export const metadata = {
   title: "SAR Mission Control",
-  description: "LLM-powered search and rescue drone mission control dashboard",
+  description: "多機搜救任務控制、即時遙測與操作追蹤",
 };
 
 export const viewport = {
@@ -19,7 +20,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }): JSX.Element {
   return (
-    <html lang="en" className="dark">
+    <html lang="zh-Hant" className="dark">
       <body>{children}</body>
     </html>
   );

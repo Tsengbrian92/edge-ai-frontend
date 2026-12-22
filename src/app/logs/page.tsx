@@ -1,7 +1,5 @@
-import { FlightLogsLayout } from "../../components/dashboard/FlightLogsLayout";
-
+import { FleetLayout } from "../../components/dashboard/fleet/FleetLayout";
 export const dynamic = "force-dynamic";
-
-export default function LogsPage(): JSX.Element {
-  return <FlightLogsLayout />;
+export default function Page() {
+  return <FleetLayout page="logs" />;
 }
