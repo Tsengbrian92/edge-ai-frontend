@@ -14,6 +14,7 @@ import {
   Command,
   GroundEvent,
   terminal,
+  validUav, validSnapshot, validCommand,
 } from "../lib/ground";
 
 type FleetState = {
@@ -32,6 +33,9 @@ type FleetState = {
   refresh: () => Promise<void>;
 };
 const Context = createContext<FleetState | null>(null);
+function newerSnapshot(old: Snapshot | undefined, value: Snapshot): Snapshot {
+  return old && old.session === value.session && (old.sequence ?? 0) > (value.sequence ?? 0) ? old : value;
+}
 const stamped = (s: Snapshot): Snapshot => ({ ...s, clientAt: Date.now() });
 export function GroundFleetProvider({
   children,
@@ -48,6 +52,7 @@ export function GroundFleetProvider({
     [error, setError] = useState<string | null>(null),
     [control, setControl] = useState(false),
     [now, setNow] = useState(0);
+  const refreshing = useRef(false);
   const historySession = useRef<string | null>(null);
   const live = useRef(false),
     session = useRef<string | null>(null),
@@ -57,15 +62,18 @@ export function GroundFleetProvider({
   const mergeCommand = useCallback(
     (c: Command) =>
       setCommands((prev) =>
-        [c, ...prev.filter((x) => x.id !== c.id)].slice(0, 200),
+        [prev.find(x => x.id === c.id && x.updated_at > c.updated_at) ?? c, ...prev.filter((x) => x.id !== c.id)].slice(0, 200),
       ),
     [],
   );
   const select = useCallback((id: string) => {
     setSelected(id);
-    sessionStorage.setItem("sar-selected-uav", id);
+    try { sessionStorage.setItem("sar-selected-uav", id); } catch { /* selection remains usable without browser storage */ }
   }, []);
   const refresh = useCallback(async () => {
+    if (refreshing.current) return;
+    refreshing.current = true;
+    const sessionAtStart = session.current;
     try {
       const [fleet, jobs, h] = await Promise.all([
         groundFetch<{ uavs: Uav[] }>("api/uavs"),
@@ -77,6 +85,8 @@ export function GroundFleetProvider({
         }>("health"),
       ]);
       if (!active.current) return;
+      if (session.current !== sessionAtStart && session.current !== h.server_session) return;
+      if (!Array.isArray(fleet.uavs) || !fleet.uavs.every(validUav) || !Array.isArray(jobs.commands) || !jobs.commands.every(validCommand) || typeof h.server_session !== "string") throw new Error("Ground 回覆格式不正確");
       if (session.current && session.current !== h.server_session) {
         setSnapshots({});
         setEvents([]);
@@ -93,16 +103,9 @@ export function GroundFleetProvider({
           return { ...u, telemetry: keep ? old.telemetry : stamped(s) };
         }),
       );
-      setSelected(
-        (prev) =>
-          prev ??
-          (sessionStorage.getItem("sar-selected-uav") &&
-          fleet.uavs.some(
-            (u) => u.uav_id === sessionStorage.getItem("sar-selected-uav"),
-          )
-            ? sessionStorage.getItem("sar-selected-uav")
-            : (fleet.uavs[0]?.uav_id ?? null)),
-      );
+      let stored: string | null = null;
+      try { stored = sessionStorage.getItem("sar-selected-uav"); } catch {}
+      setSelected(prev => prev ?? (fleet.uavs.some(u => u.uav_id === stored) ? stored : (fleet.uavs[0]?.uav_id ?? null)));
       setCommands((prev) => {
         const fetched = jobs.commands.map((c) => {
           const old = prev.find((x) => x.id === c.id);
@@ -148,7 +151,7 @@ export function GroundFleetProvider({
               const s = await groundFetch<Snapshot>(
                 `api/uavs/${encodeURIComponent(id)}/${r}`,
               );
-              if (active.current)
+              if (active.current && session.current === h.server_session && validSnapshot(s))
                 setSnapshots((prev) => ({
                   ...prev,
                   [`${id}/${r}`]: stamped(s),
@@ -165,7 +168,7 @@ export function GroundFleetProvider({
         setError(e instanceof Error ? e.message : "Ground 無法連線");
         setChannel("連線中斷");
       }
-    }
+    } finally { refreshing.current = false; }
   }, []);
   useEffect(() => {
     active.current = true;
@@ -208,6 +211,8 @@ export function GroundFleetProvider({
         try {
           const e = JSON.parse(m.data);
           if (e.type === "initial_state") {
+            if (typeof e.server_session !== "string" || !Array.isArray(e.uavs) || !e.uavs.every(validUav)) return;
+            if (session.current && session.current !== e.server_session) { setSnapshots({}); setEvents([]); setControl(false); }
             session.current = e.server_session;
             setUavs(
               e.uavs.map((u: Uav) => ({
@@ -226,17 +231,18 @@ export function GroundFleetProvider({
             return;
           }
           if (e.type === "telemetry" || e.type === "snapshot") {
+            if (!validSnapshot(e.snapshot) || e.snapshot.uav_id !== e.uav_id || e.snapshot.route !== e.route) return;
             const s = stamped(e.snapshot);
             setSnapshots((prev) => ({
               ...prev,
-              [`${e.uav_id}/${e.route}`]: s,
+              [`${e.uav_id}/${e.route}`]: newerSnapshot(prev[`${e.uav_id}/${e.route}`], s),
             }));
             setUavs((prev) =>
               prev.map((u) =>
                 u.uav_id !== e.uav_id
                   ? u
                   : e.route === "telemetry"
-                    ? { ...u, telemetry: s }
+                    ? { ...u, telemetry: newerSnapshot(u.telemetry, s) }
                     : e.route === "status"
                       ? {
                           ...u,
@@ -247,6 +253,7 @@ export function GroundFleetProvider({
               ),
             );
           } else if (e.type === "uav_state") {
+            if (typeof e.uav_id !== "string" || typeof e.bridge_state !== "string") return;
             setUavs((prev) =>
               prev.map((u) =>
                 u.uav_id === e.uav_id
@@ -259,7 +266,7 @@ export function GroundFleetProvider({
               ),
             );
             setEvents((prev) => [e, ...prev].slice(0, 100));
-          } else if (e.command) {
+          } else if (validCommand(e.command)) {
             mergeCommand(e.command);
             setEvents((prev) => [e, ...prev].slice(0, 100));
           }
@@ -291,6 +298,7 @@ export function GroundFleetProvider({
         `api/uavs/${encodeURIComponent(id)}/${path}`,
         { method: "POST", body: JSON.stringify(body) },
       );
+      if (!validCommand(c)) throw new Error("Ground 指令回覆格式不正確，請查驗操作紀錄，勿直接重送。");
       mergeCommand(c);
       void refresh();
       return c;

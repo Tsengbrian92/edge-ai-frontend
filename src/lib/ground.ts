@@ -116,8 +116,27 @@ export async function groundFetch<T>(
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
     cache: "no-store",
+    signal: init?.signal ?? AbortSignal.timeout(12000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(explain(data.error));
   return data;
+}
+
+// Validate network envelopes before placing them in render state.
+export function validSnapshot(value: unknown): value is Snapshot {
+  const s = value as Snapshot | null;
+  return !!s && typeof s.uav_id === "string" && typeof s.route === "string" && typeof s.state === "string" &&
+    (s.data === null || (typeof s.data === "object" && !Array.isArray(s.data))) &&
+    (s.age_s === null || (typeof s.age_s === "number" && Number.isFinite(s.age_s) && s.age_s >= 0));
+}
+export function validUav(value: unknown): value is Uav {
+  const u = value as Uav | null;
+  return !!u && typeof u.uav_id === "string" && typeof u.bridge_state === "string" &&
+    typeof u.writes_enabled === "boolean" && validSnapshot(u.telemetry) && u.telemetry.uav_id === u.uav_id;
+}
+export function validCommand(value: unknown): value is Command {
+  const c = value as Command | null;
+  return !!c && typeof c.id === "string" && typeof c.uav_id === "string" && typeof c.state === "string" &&
+    typeof c.updated_at === "string" && typeof c.created_at === "string";
 }

@@ -39,7 +39,7 @@ export function FleetMap({
     L.control.scale({ imperial: false, position: "bottomleft" }).addTo(m);
     m.on("click", (e: L.LeafletMouseEvent) => {
       if (click.current.editing)
-        click.current.onPoint?.(e.latlng.lat, e.latlng.lng);
+        click.current.onPoint?.(e.latlng.wrap().lat, e.latlng.wrap().lng);
     });
     const observer = new ResizeObserver(() => m.invalidateSize());
     observer.observe(div.current);

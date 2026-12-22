@@ -36,9 +36,25 @@ async function proxy(
       url.password
     )
       throw new Error("Invalid Ground URL");
-    const body = req.method === "POST" ? await req.text() : undefined;
-    if (body && new TextEncoder().encode(body).length > 1024 * 1024)
-      return NextResponse.json({ error: "request_too_large" }, { status: 413 });
+    let body: string | undefined;
+    if (req.method === "POST") {
+      const reader = req.body?.getReader();
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      if (reader) {
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          size += chunk.value.byteLength;
+          if (size > 1024 * 1024) {
+            await reader.cancel();
+            return NextResponse.json({ error: "request_too_large" }, { status: 413 });
+          }
+          chunks.push(chunk.value);
+        }
+      }
+      body = Buffer.concat(chunks).toString("utf8");
+    }
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,12 +20,9 @@ import {
   Navigation,
   MapPin,
   Battery,
-  Signal,
   Activity,
   ShieldCheck,
-  ExternalLink,
   X,
-  Plus,
   Trash2,
   RotateCcw,
   Download,
@@ -233,7 +230,7 @@ function Workspace({ page }: { page: Page }) {
                 p &&
                 typeof p.id === "string" &&
                 Number.isFinite(p.lat) &&
-                Number.isFinite(p.lng) &&
+                Number.isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 &&
                 Number.isFinite(p.alt),
             );
         });
@@ -243,8 +240,9 @@ function Workspace({ page }: { page: Page }) {
     setDraftsLoaded(true);
   }, []);
   useEffect(() => {
-    if (draftsLoaded)
-      localStorage.setItem("sar-mission-drafts-v1", JSON.stringify(drafts));
+    if (draftsLoaded) {
+      try { localStorage.setItem("sar-mission-drafts-v1", JSON.stringify(drafts)); } catch { /* storage may be unavailable; draft remains in memory */ }
+    }
   }, [drafts, draftsLoaded]);
   function ask(title: string, description: string, p: string, body: unknown) {
     if (selectedId) {
@@ -997,7 +995,7 @@ function Workspace({ page }: { page: Page }) {
                 <button
                   className="outline-button"
                   disabled={
-                    !notes.trim() ||
+                    !fleet.control || !fleet.connected || !notes.trim() ||
                     !fresh(uavs.find((u) => u.uav_id === details.uav_id)) ||
                     busy
                   }
