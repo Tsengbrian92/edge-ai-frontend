@@ -1,3 +1,9 @@
+# Ground fleet variant (active pages)
+
+This local branch routes /, /mission, /logs, /settings and /camera through components/dashboard/fleet/FleetLayout. Its browser data flow is Ground Server HTTP/WebSocket, documented in docs/GROUND_UI.md. Legacy single-UAV components below remain as reference and are not mounted by these pages. Keep credentials server-side in GROUND_API_KEY. Do not reconnect fleet controls directly to the old single-UAV Gateway client.
+
+---
+
 # Frontend — For Agents
 
 Mission Control dashboard for the Jetson SAR Gateway. All UI lives under `src/components/dashboard/`.

@@ -1,3 +1,13 @@
+# Ground 多機介面工作版本
+
+目前啟用的是對接Ground Server的多機搜救介面，原始單機組件保留於src/components/dashboard供比對。使用方式與介面設計見[docs/GROUND_UI.md](docs/GROUND_UI.md)。
+
+預覽：`npm run start -- --hostname 0.0.0.0 --port 13111`（先npm ci、npm run build，並啟動Ground Server）。環境變數見.env.example。
+
+以下保留原專案單機文件作為歷史參考；舊NEXT_PUBLIC_GATEWAY_URL不再是此工作版本主畫面的資料來源。
+
+---
+
 # Jetson SAR Gateway — Frontend
 
 Next.js **Mission Control** dashboard for the Jetson LLM Gateway: live drone telemetry, mission overview, flight logs, and natural-language mission prompts.
