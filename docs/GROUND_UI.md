@@ -1,7 +1,7 @@
 # 多機搜救介面設計與操作
 
 基準：Tsengbrian92/edge-ai-frontend master e11d02b15af50d126bb069c1f83585028ce62f39。
-此版本在獨立checkout與本機工作分支ui/ground-fleet開發；沒有推送或改寫遠端master。
+介面已合併至自己的 fork；Ground／Bridge 已分庫。此輪只更新文件與啟動路徑，不改變 HTTP／WS API。
 
 ## 保留熟悉的操作
 
@@ -42,12 +42,14 @@ GROUND_SERVER_URL與GROUND_API_KEY不暴露給browser；NEXT_PUBLIC_GROUND_WS_UR
 
 ## 啟動
 
-在Ground專案啟動本機模擬（兩台假UAV，無SITL／真飛控）：
+在[獨立 Ground repo](https://github.com/Tsengbrian92/edge-ai-ground-server)啟動本機模擬（兩台假UAV，無SITL／真飛控）。UAV Bridge 及共用 protocol 以各自 repo checkout；完整建置步驟見 Ground README：
 
 ```bash
-source ~/.config/ros2/ground.bash
-source ~/code/uav_gateway_dds_ws/install/setup.bash
-ROS_DOMAIN_ID=147 python3 ~/code/uav_gateway_dds_ws/scripts/ground_demo.py
+# 先依 Ground repo README checkout 三個 repo 並建置整合 workspace
+source /opt/ros/lyrical/setup.bash
+source ~/code/edge_ai_dds_ws/install/setup.bash
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ROS_DOMAIN_ID=147 python3 ~/code/edge-ai-ground-server/scripts/ground_demo.py
 ```
 
 Frontend：

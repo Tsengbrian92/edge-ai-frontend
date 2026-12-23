@@ -1,10 +1,13 @@
 ## DDS Ground Server 整合
 
-Ground Server 與 UAV DDS Bridge 原始碼：[Tsengbrian92/edge-ai-ground-dds](https://github.com/Tsengbrian92/edge-ai-ground-dds)（私有 repo，需存取權）。
+Ground Server：[edge-ai-ground-server](https://github.com/Tsengbrian92/edge-ai-ground-server)。
+UAV Bridge：[edge-ai-uav-dds-bridge](https://github.com/Tsengbrian92/edge-ai-uav-dds-bridge)。
+共用協定：[edge-ai-dds-protocol](https://github.com/Tsengbrian92/edge-ai-dds-protocol)（均為私有 repo，需存取權）。
+舊 edge-ai-ground-dds 僅保留歷史；啟動請看各新 repo README 及 docs/GROUND_UI.md。
 
 本機模擬版本的驗證與正式使用限制見 [RELEASE_READINESS](docs/RELEASE_READINESS.md)，精選測試結果存於 [docs/evidence](docs/evidence)。
 
-已完成介面／安全維護分別追蹤於 #1、#3。正式飛行驗收仍由 #2 追蹤；跨端命令冪等與跨主機部署見 Ground repo #4、#5。本次合併不代表 SITL 或真實搜救上線核准。
+已完成介面／安全維護分別追蹤於 #1、#3。正式飛行驗收仍由 #2 追蹤；跨端命令冪等與跨主機部署見 [Ground #2](https://github.com/Tsengbrian92/edge-ai-ground-server/issues/2)、[Ground #3](https://github.com/Tsengbrian92/edge-ai-ground-server/issues/3)。本次合併不代表 SITL 或真實搜救上線核准。
 
 # Ground 多機介面工作版本
 
