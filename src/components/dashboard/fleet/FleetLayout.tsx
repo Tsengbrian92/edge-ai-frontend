@@ -400,6 +400,7 @@ function Workspace({ page }: { page: Page }) {
             <strong>{title}</strong>
           </div>
           <div className="navbar-state">
+            {selected?.transport === "native_dds_v2" && <span className="ground-link"><Radio size={12} /> DDS v2</span>}
 <LanguageSwitch />
             <span>
               <i className={`dot ${connected ? "good" : "danger"}`} />
