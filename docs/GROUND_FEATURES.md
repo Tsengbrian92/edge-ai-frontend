@@ -52,3 +52,7 @@ The last failed operation displays time-correlated FC log messages scoped by UAV
 ## Start mission shortcut
 
 A dedicated 開始任務 / Start mission button is now visible directly below ARM/DISARM on Dashboard and next to mission actions on the planner. It requires control permission, fresh onboard mission data and armed telemetry. The confirmation pins the UAV and warns that AUTO mission execution can begin takeoff immediately. If telemetry becomes disarmed while confirmation is open, confirmation is disabled. The original dropdown option remains available. UI checks intercept writes; no mission was started while validating this shortcut.
+
+## Native DDS v2 deployment
+
+The browser still uses only Ground HTTP/WebSocket. When Ground reports `transport=native_dds_v2`, the header shows DDS v2. Flight controls, mission upload/clear and logs use the same Ground API, now backed by typed native DDS and Rust Drone Server. No browser connection to Gateway or UAV Bridge is required. The loopback demo URL remains http://localhost:13111.

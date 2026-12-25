@@ -12,6 +12,9 @@ export type Snapshot = {
   clientAt?: number;
 };
 export type Uav = {
+  transport?: string;
+  dds_state?: string;
+  drone_session?: string;
   uav_id: string;
   bridge_state: string;
   bridge_session: string | null;
