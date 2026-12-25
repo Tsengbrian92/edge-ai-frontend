@@ -1,4 +1,5 @@
 "use client";
+import {Localize, useLanguage} from "./Language";
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -15,6 +16,7 @@ export function FleetMap({
   editing?: boolean;
   onPoint?: (lat: number, lng: number) => void;
 }) {
+  const {t, language} = useLanguage();
   const { uavs, selectedId, select, now } = useGroundFleet();
   const div = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null),
@@ -106,7 +108,7 @@ export function FleetMap({
         alt: name,
         icon: L.divIcon({
           className: `fleet-map-pin ${selected ? "selected" : ""} ${valid ? "" : "stale"}`,
-          html: `<span class="pin-body ${index % 2 ? "blue" : "green"}">${index + 1}</span><span class="pin-label">${name}${valid ? "" : " · 最後位置"}</span>`,
+          html: `<span class="pin-body ${index % 2 ? "blue" : "green"}">${index + 1}</span><span class="pin-label">${name}${valid ? "" : t(" · 最後位置")}</span>`,
           iconSize: [32, 32],
           iconAnchor: [16, 16],
         }),
@@ -114,7 +116,7 @@ export function FleetMap({
       }).addTo(group);
       marker.on("click", () => select(u.uav_id));
       const tooltip = document.createElement("div");
-      tooltip.textContent = `${name} · ${d?.mode ?? "模式未知"}${valid ? "" : " · 資料已過期"}`;
+      tooltip.textContent = `${name} · ${d?.mode ?? t("模式未知")}${valid ? "" : t(" · 資料已過期")}`;
       marker.bindTooltip(tooltip, { direction: "top", offset: [0, -12] });
     });
     if (positions.length && !ready.current) {
@@ -124,7 +126,7 @@ export function FleetMap({
       });
       ready.current = true;
     }
-  }, [uavs, selectedId, select, now]);
+  }, [uavs, selectedId, select, now, t, language]);
   useEffect(() => {
     const group = plan.current;
     if (!group) return;
@@ -158,7 +160,7 @@ export function FleetMap({
       });
   }
   return (
-    <section className="fleet-panel map-panel" aria-label="多機即時地圖">
+    <Localize><section className="fleet-panel map-panel" aria-label="多機即時地圖">
       <header>
         <h2>
           <MapPin size={14} />
@@ -196,6 +198,6 @@ export function FleetMap({
           </div>
         )}
       </div>
-    </section>
+    </section></Localize>
   );
 }

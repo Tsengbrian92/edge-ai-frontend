@@ -1,3 +1,7 @@
+## Ground 功能介面
+
+目前 Dashboard 已對應 Ground v0.1 全部現有 API，包含 ARM/DISARM、13種飛控操作、參數表單、排隊取消、任務與日誌管理及診斷。詳細對照與驗證範圍：[GROUND_FEATURES](docs/GROUND_FEATURES.md)。LLM 區塊已恢復可見，但模型服務／Ground 自然語言 API 尚未接通，因此不能送出 LLM 指令。
+
 ## DDS Ground Server 整合
 
 Ground Server：[edge-ai-ground-server](https://github.com/Tsengbrian92/edge-ai-ground-server)。

@@ -95,6 +95,8 @@ export function health(u?: Uav): { text: string; tone: string } {
 }
 export function explain(error?: string | null) {
   const map: Record<string, string> = {
+    arming_mode_requires_guided_or_stabilize:"目前模式不適合解鎖，請先明確切換到 GUIDED 或 STABILIZE。",
+    gateway_reported_failure:"飛控或上游服務拒絕執行，請查看檢查訊息與 ACK。",
     ground_control_disabled: "Ground 尚未開啟控制權限",
     bridge_writes_disabled: "此 UAV 未開啟控制權限",
     bridge_offline: "UAV 連線中斷",

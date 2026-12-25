@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 const allowed =
-  /^(health|api\/uavs(?:\/[a-z][a-z0-9_]{0,31}(?:\/(?:telemetry|position|status|mission(?:\/(?:upload|clear))?|logs(?:\/clear)?|mavlink_logs|commands|mode))?)?|api\/commands(?:\/[a-f0-9-]+(?:\/(?:cancel|resolve))?)?|api\/events\/history)$/;
+  /^(api\/llm\/proposals(?:\/[a-f0-9-]+(?:\/(?:approve|reject))?)?|health|api\/uavs(?:\/[a-z][a-z0-9_]{0,31}(?:\/(?:telemetry|position|status|mission(?:\/(?:upload|clear))?|logs(?:\/clear)?|mavlink_logs|commands|mode))?)?|api\/commands(?:\/[a-f0-9-]+(?:\/(?:cancel|resolve))?)?|api\/events\/history)$/;
 async function proxy(
   req: NextRequest,
   context: { params: Promise<{ path: string[] }> },
@@ -67,7 +67,7 @@ async function proxy(
         headers,
         body,
         cache: "no-store",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(route.startsWith("api/llm/") ? 45000 : 8000),
         redirect: "error",
       },
     );

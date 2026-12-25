@@ -295,7 +295,7 @@ export function GroundFleetProvider({
   const submit = useCallback(
     async (id: string, path: string, body: unknown) => {
       const c = await groundFetch<Command>(
-        `api/uavs/${encodeURIComponent(id)}/${path}`,
+        path.startsWith("@cancel/") ? `api/commands/${encodeURIComponent(path.slice(8))}/cancel` : `api/uavs/${encodeURIComponent(id)}/${path}`,
         { method: "POST", body: JSON.stringify(body) },
       );
       if (!validCommand(c)) throw new Error("Ground 指令回覆格式不正確，請查驗操作紀錄，勿直接重送。");
