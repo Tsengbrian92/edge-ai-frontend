@@ -1,4 +1,5 @@
 "use client";
+import {Localize, LanguageProvider, LanguageSwitch, useLanguage} from "./Language";
 import React, { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -44,10 +45,12 @@ import {
   explain,
   groundFetch,
 } from "../../../lib/ground";
+import {GroundTools, LlmAvailability, GroundDiagnostics, StartMissionButton} from "./GroundTools";
+import {flightRejections} from "../../../lib/flightFeedback";
 import type { DraftPoint } from "./FleetMap";
 const FleetMap = dynamic(() => import("./FleetMap").then((m) => m.FleetMap), {
   ssr: false,
-  loading: () => <div className="fleet-panel map-loading">地圖載入中…</div>,
+  loading: () => <Localize><div className="fleet-panel map-loading">地圖載入中…</div></Localize>,
 });
 type Page = "dashboard" | "mission" | "logs" | "settings" | "camera";
 type Action = {
@@ -82,6 +85,7 @@ function when(value?: string) {
 function toolName(c: Command) {
   const a = c.body?.ApplyTool as { tool_name?: string } | undefined;
   const names: Record<string, string> = {
+    arm:"解鎖",disarm:"上鎖",takeoff:"起飛",start_mission:"開始任務",set_current_waypoint:"設定目前航點",goto_location:"前往指定座標",land:"降落",pause:"暫停任務",resume:"繼續任務",
     set_mode_guided: "切換 GUIDED",
     set_mode_auto: "切換 AUTO",
     loiter: "定點懸停",
@@ -106,10 +110,10 @@ function Badge({
   children: React.ReactNode;
 }) {
   return (
-    <span className={`fleet-badge ${tone}`}>
+    <Localize><span className={`fleet-badge ${tone}`}>
       <i />
       {children}
-    </span>
+    </span></Localize>
   );
 }
 function Panel({
@@ -126,7 +130,7 @@ function Panel({
   right?: React.ReactNode;
 }) {
   return (
-    <section className={`fleet-panel ${className}`}>
+    <Localize><section className={`fleet-panel ${className}`}>
       <header>
         <h2>
           {title}
@@ -135,17 +139,18 @@ function Panel({
         {right}
       </header>
       {children}
-    </section>
+    </section></Localize>
   );
 }
 export function FleetLayout({ page = "dashboard" }: { page?: Page }) {
   return (
-    <GroundFleetProvider>
+    <Localize><LanguageProvider><GroundFleetProvider>
       <Workspace page={page} />
-    </GroundFleetProvider>
+    </GroundFleetProvider></LanguageProvider></Localize>
   );
 }
 function Workspace({ page }: { page: Page }) {
+ const {language}=useLanguage();
   const fleet = useGroundFleet(),
     {
       uavs,
@@ -171,6 +176,7 @@ function Workspace({ page }: { page: Page }) {
     } | null>(null),
     [details, setDetails] = useState<Command | null>(null),
     [notes, setNotes] = useState("");
+  const [missionTakeoffAlt,setMissionTakeoffAlt]=useState(20),[missionRtl,setMissionRtl]=useState(true);
   const [drafts, setDrafts] = useState<Record<string, DraftPoint[]>>({}),
     [editing, setEditing] = useState(false);
   useEffect(() => {
@@ -181,6 +187,8 @@ function Workspace({ page }: { page: Page }) {
   const currentJobs = commands.filter((c) => c.uav_id === selectedId),
     uncertain = currentJobs.find((c) => c.state === "UNKNOWN" && !c.resolution);
   const pending = currentJobs.some((c) => !terminal.has(c.state));
+  const missionSnapshot=fleet.snapshots[`${selectedId}/mission`];
+  const hasMission=missionSnapshot?.state==="fresh"&&Array.isArray(missionSnapshot.data?.waypoints)&&missionSnapshot.data.waypoints.length>0;
   const canControl =
     connected &&
     control &&
@@ -326,7 +334,7 @@ function Workspace({ page }: { page: Page }) {
     camera: "即時影像",
   }[page];
   return (
-    <div className="fleet-root">
+    <Localize><div className={`fleet-root ${language === "en" ? "language-en" : "language-zh"}`}>
       <aside className={`fleet-sidebar ${collapsed ? "collapsed" : ""}`}>
         <Link href="/" className="fleet-brand">
           <span>
@@ -392,6 +400,7 @@ function Workspace({ page }: { page: Page }) {
             <strong>{title}</strong>
           </div>
           <div className="navbar-state">
+<LanguageSwitch />
             <span>
               <i className={`dot ${connected ? "good" : "danger"}`} />
               {connected ? "Ground 已連線" : "Ground 離線"}
@@ -434,7 +443,7 @@ function Workspace({ page }: { page: Page }) {
               </h1>
               <p>
                 {page === "dashboard"
-                  ? "掌握全機狀態，再針對單一機體操作。"
+                  ? "用自然語言指派任務，即時掌握機隊執行狀態。"
                   : "所有資料與操作皆依目前選取的 UAV 分開管理。"}
               </p>
             </div>
@@ -479,6 +488,7 @@ function Workspace({ page }: { page: Page }) {
               <button onClick={() => void fleet.refresh()}>重新連線</button>
             </div>
           )}
+          {page === "dashboard" && <LlmAvailability />}
           <div
             className="fleet-selector"
             role="group"
@@ -617,6 +627,7 @@ function Workspace({ page }: { page: Page }) {
                       <p className="control-help">
                         只會對此機體送出指令，其他 UAV 不受影響。
                       </p>
+                      <GroundTools key={selectedId} ask={ask} enabled={canControl} />
                       <button
                         className="action-main"
                         disabled={!canControl}
@@ -647,7 +658,8 @@ function Workspace({ page }: { page: Page }) {
                           引導模式 <span>GUIDED</span>
                         </button>
                         <button
-                          disabled={!canControl}
+                          disabled={!canControl||!hasMission}
+                          title={!hasMission?"AUTO／開始任務需要已載入的有效機上任務。":undefined}
                           onClick={() =>
                             ask(
                               "切換自動模式",
@@ -662,7 +674,8 @@ function Workspace({ page }: { page: Page }) {
                       </div>
                       <button
                         className="action-return"
-                        disabled={!canControl}
+                        disabled={!canControl||selected?.telemetry.data?.armed!==true}
+                        title={selected?.telemetry.data?.armed!==true?"返航與降落需要機體已解鎖。":undefined}
                         onClick={() =>
                           ask(
                             "返航",
@@ -683,10 +696,12 @@ function Workspace({ page }: { page: Page }) {
                   </Panel>
                   <Attention selected={selected} />
                 </div>
-                <FleetMap />
+                <div className="situational-column">
+                  <FleetMap />
+                  <Telemetry selected={selected} />
+                </div>
               </div>
               <div className="dashboard-bottom">
-                <Telemetry selected={selected} />
                 <MissionSummary selected={selected} />
                 <History
                   jobs={currentJobs}
@@ -696,6 +711,7 @@ function Workspace({ page }: { page: Page }) {
                   }}
                 />
               </div>
+              <GroundDiagnostics key={selectedId} />
             </>
           )}
           {page === "mission" && (
@@ -780,11 +796,12 @@ function Workspace({ page }: { page: Page }) {
                       </div>
                     )}
                   </div>
+                  <div className="mission-options"><label>任務起飛高度 m<input aria-label="任務起飛高度" type="number" min="2" max="120" value={missionTakeoffAlt} onChange={e=>setMissionTakeoffAlt(Number(e.target.value))}/></label><label><input type="checkbox" checked={missionRtl} onChange={e=>setMissionRtl(e.target.checked)}/>任務結尾返航</label><p>ArduCopter 任務包含起飛指令；上傳不會立即起飛或啟動 AUTO。</p></div>
                   <button
                     className="action-main"
                     disabled={
                       !canControl ||
-                      !draft.length ||
+                      !draft.length || !Number.isFinite(missionTakeoffAlt) || missionTakeoffAlt<2 || missionTakeoffAlt>120 ||
                       draft.some(
                         (p) =>
                           !Number.isFinite(p.alt) || p.alt < 2 || p.alt > 120,
@@ -796,8 +813,9 @@ function Workspace({ page }: { page: Page }) {
                         `將 ${draft.length} 個航點上傳至 ${label(selectedId!)}，不會立即啟動任務。`,
                         "mission/upload",
                         {
-                          include_takeoff: false,
-                          include_rtl: true,
+                          include_takeoff: true,
+                          takeoff_alt_m: missionTakeoffAlt,
+                          include_rtl: missionRtl,
                           waypoints: draft.map((p) => ({
                             lat_deg: p.lat,
                             lon_deg: p.lng,
@@ -824,6 +842,7 @@ function Workspace({ page }: { page: Page }) {
                   >
                     清除機上任務
                   </button>
+                  <StartMissionButton ask={ask} enabled={canControl}/>
                   <small className="subtle">
                     {disabledReason ??
                       "上傳成功請以操作紀錄與機上任務快照核對。"}
@@ -833,13 +852,14 @@ function Workspace({ page }: { page: Page }) {
             </div>
           )}
           {page === "logs" && (
-            <Logs
+            <Logs canControl={canControl} onClear={target=>ask("清除日誌","清除此機體指定類別的日誌，不會刪除 Ground 命令帳本。","logs/clear",{target})}
               onDetail={(c) => {
                 setDetails(c);
                 setNotes("");
               }}
             />
           )}
+          {page === "settings" && <GroundDiagnostics key={selectedId} />}
           {page === "settings" && (
             <Panel title="Settings" sub="連線與操作偏好">
               <div className="settings-body">
@@ -911,6 +931,7 @@ function Workspace({ page }: { page: Page }) {
               操作對象 <strong>{label(action.uav)}</strong>
             </p>
             <p>{action.description}</p>
+            {action.path==="commands"&&["start_mission","takeoff"].includes((action.body as {tool?:string})?.tool??"")&&selected?.telemetry.data?.armed!==true&&<p role="alert" className="error-text">機體目前未解鎖，無法確認啟動；請取消後重新確認狀態。</p>}
             <div className="confirm-isolation">
               <ShieldCheck size={15} />
               指令只會送至 {label(action.uav)}，不會廣播給其他機體。
@@ -930,7 +951,7 @@ function Workspace({ page }: { page: Page }) {
               </button>
               <button
                 className="action-main"
-                disabled={busy || action.uav !== selectedId || !canControl}
+                disabled={busy || action.uav !== selectedId || (action.path==="commands"&&["start_mission","takeoff"].includes((action.body as {tool?:string})?.tool??"")&&selected?.telemetry.data?.armed!==true) || (action.path.startsWith("@cancel/") ? !connected || !control : !canControl)}
                 onClick={() => void confirm()}
               >
                 {busy ? "提交中…" : `確認送至 ${label(action.uav)}`}
@@ -974,6 +995,9 @@ function Workspace({ page }: { page: Page }) {
                 ? explain(details.error)
                 : "操作狀態與 Ground 紀錄一致。"}
             </p>
+            {details.state==="FAILED"&&<div className="flight-feedback"><strong>飛控檢查訊息</strong>{flightRejections(details,fleet.snapshots[`${details.uav_id}/logs`]).map((reason,i)=><p key={i}><code>{reason}</code></p>)}<p data-no-translate>{String(details.gateway_result?.drone_error??details.error??"")}</p></div>}
+            {details.state==="QUEUED"&&<button className="outline-button" disabled={!connected||!control||details.uav_id!==selectedId} onClick={()=>{const c=details;setDetails(null);ask("取消排隊命令","只取消此筆尚未派送的命令，不會停止已派送的動作。",`@cancel/${c.id}`,{});}}>取消排隊命令</button>}
+            <p>飛控接受命令不等於飛行動作已完成；請同時核對最新遙測。</p>
             <dl className="detail-meta">
               <dt>請求 ID</dt>
               <dd>{details.id}</dd>
@@ -1035,7 +1059,7 @@ function Workspace({ page }: { page: Page }) {
           </section>
         </div>
       )}
-    </div>
+    </div></Localize>
   );
 }
 function Attention({ selected }: { selected?: Uav }) {
@@ -1045,7 +1069,7 @@ function Attention({ selected }: { selected?: Uav }) {
     (c) => c.state === "UNKNOWN" && !c.resolution,
   );
   return (
-    <Panel title="Attention" sub="機隊關注">
+    <Localize><Panel title="Attention" sub="機隊關注">
       <div className="attention-body">
         {!connected ? (
           <div className="attention-item warning">
@@ -1092,7 +1116,7 @@ function Attention({ selected }: { selected?: Uav }) {
           的操作結果可於右下方紀錄查看。
         </p>
       </div>
-    </Panel>
+    </Panel></Localize>
   );
 }
 function Telemetry({ selected }: { selected?: Uav }) {
@@ -1107,7 +1131,7 @@ function Telemetry({ selected }: { selected?: Uav }) {
     ["飛行模式", d?.mode ? String(d.mode) : "—"],
   ];
   return (
-    <Panel title="HUD / Telemetry" sub={selected ? label(selected.uav_id) : ""}>
+    <Localize><Panel title="HUD / Telemetry" sub={selected ? label(selected.uav_id) : ""}>
       <div className="telemetry-grid">
         {metrics.map(([k, v]) => (
           <div key={k}>
@@ -1121,7 +1145,7 @@ function Telemetry({ selected }: { selected?: Uav }) {
         {a == null ? "尚無有效遙測" : `${Math.floor(a)} 秒前更新`}
         {selected && !fresh(selected) && <b>最後已知資料</b>}
       </div>
-    </Panel>
+    </Panel></Localize>
   );
 }
 function MissionSummary({ selected }: { selected?: Uav }) {
@@ -1146,7 +1170,7 @@ function MissionSummary({ selected }: { selected?: Uav }) {
       )
     : [];
   return (
-    <Panel
+    <Localize><Panel
       title="Mission Overview"
       sub="機上任務"
       right={
@@ -1190,7 +1214,7 @@ function MissionSummary({ selected }: { selected?: Uav }) {
           <span>在任務規劃頁為各 UAV 分別設定航點。</span>
         </div>
       )}
-    </Panel>
+    </Panel></Localize>
   );
 }
 function History({
@@ -1203,7 +1227,7 @@ function History({
   limit?: number;
 }) {
   return (
-    <Panel
+    <Localize><Panel
       title="Command History"
       sub="操作紀錄"
       right={
@@ -1246,12 +1270,13 @@ function History({
           </div>
         )}
       </div>
-    </Panel>
+    </Panel></Localize>
   );
 }
-function Logs({ onDetail }: { onDetail: (c: Command) => void }) {
+function Logs({ onDetail, canControl, onClear }: { onDetail: (c: Command) => void; canControl:boolean; onClear:(target:string)=>void }) {
   const { selectedId, commands, events, snapshots } = useGroundFleet();
   const [all, setAll] = useState(false);
+  const [lookup,setLookup]=useState(""),[lookupError,setLookupError]=useState("");
   const shown = commands.filter((c) => all || c.uav_id === selectedId);
   function exportLogs() {
     const csv = [
@@ -1272,7 +1297,8 @@ function Logs({ onDetail }: { onDetail: (c: Command) => void }) {
     URL.revokeObjectURL(url);
   }
   return (
-    <>
+    <Localize><>
+      <form className="logs-toolbar command-lookup" onSubmit={async e=>{e.preventDefault();setLookupError("");try{onDetail(await groundFetch<Command>(`api/commands/${encodeURIComponent(lookup.trim())}`));}catch(error){setLookupError(error instanceof Error?error.message:String(error));}}}><label>以命令 ID 查詢<input aria-label="命令 ID" value={lookup} onChange={e=>setLookup(e.target.value)} required pattern="[a-fA-F0-9-]{36}"/></label><button className="outline-button" type="submit">查詢命令</button>{lookupError&&<span role="alert">{lookupError}</span>}</form>
       <div className="logs-toolbar">
         <div className="segmented">
           <button
@@ -1290,8 +1316,10 @@ function Logs({ onDetail }: { onDetail: (c: Command) => void }) {
           匯出操作紀錄
         </button>
       </div>
+      <div className="logs-toolbar log-clear-controls"><span>清除所選機體日誌：</span>{[["all","全部日誌"],["flight","飛行日誌"],["mavlink","MAVLink 日誌"]].map(([target,text])=><button className="outline-button" key={target} disabled={!canControl} onClick={()=>onClear(target)}>{text}</button>)}</div>
       <div className="logs-grid">
         <History jobs={shown} onDetail={onDetail} limit={200} />
+        <Panel title="Flight Logs" sub={selectedId?label(selectedId):""}><details className="settings-body"><summary>一般日誌快照</summary><pre>{JSON.stringify(snapshots[`${selectedId}/logs`]??{state:"no_data"},null,2)}</pre></details></Panel>
         <Panel title="Flight Events" sub="地面站事件">
           <div className="event-list">
             {events.length ? (
@@ -1361,6 +1389,6 @@ function Logs({ onDetail }: { onDetail: (c: Command) => void }) {
           </div>
         </Panel>
       </div>
-    </>
+    </></Localize>
   );
 }
